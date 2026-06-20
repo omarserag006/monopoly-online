@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: royaltrade-db
+    environment:
+      POSTGRES_DB: royaltrade
+      POSTGRES_USER: royaltrade
+      POSTGRES_PASSWORD: royaltrade123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  server:
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    container_name: royaltrade-server
+    environment:
+      DATABASE_URL: "postgresql://royaltrade:royaltrade123@postgres:5432/royaltrade?schema=public"
+      JWT_SECRET: "${JWT_SECRET:-royaltrade-secret}"
+      PORT: "3001"
+      CLIENT_URL: "http://localhost:5173"
+      NODE_ENV: "production"
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ../client
+      dockerfile: ../docker/Dockerfile.client
+    container_name: royaltrade-client
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: royaltrade-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - client
+      - server
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

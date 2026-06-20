@@ -1,0 +1,325 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GameStatus {
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum RoomVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum PropertyType {
+  PROPERTY
+  STATION
+  UTILITY
+  TAX
+  CHANCE
+  TREASURE
+  GO
+  JAIL
+  FREE_PARKING
+  GO_TO_JAIL
+}
+
+enum TransactionType {
+  BUY
+  SELL
+  MORTGAGE
+  UNMORTGAGE
+  RENT
+  TREASURE
+  TAX
+  TRADE
+  AUCTION
+  SALARY
+}
+
+enum AchievementType {
+  FIRST_WIN
+  PROPERTY_MAGNATE
+  HOTEL_KING
+  MONOPOLIST
+  MILLIONAIRE
+  HIGH_ROLLER
+  IRON_HORSE
+  LUCKY_STREAK
+  TRADER
+  SURVIVOR
+}
+
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  email         String    @unique
+  passwordHash  String
+  displayName   String?
+  avatarUrl     String?
+  xp            Int       @default(0)
+  level         Int       @default(1)
+  coins         Int       @default(1000)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  refreshToken  String?
+
+  statistics     Statistics?
+  gamesAsPlayer  GamePlayer[]
+  achievements   UserAchievement[]
+  friendsAdded   Friendship[]       @relation("FriendRequester")
+  friendsAddedBy Friendship[]       @relation("FriendReceiver")
+  roomsCreated   Room[]
+  roomMemberships RoomPlayer[]
+  chatMessages   ChatMessage[]
+  notifications  Notification[]
+
+  @@map("users")
+}
+
+model Statistics {
+  id            String  @id @default(uuid())
+  userId        String  @unique
+  wins          Int     @default(0)
+  gamesPlayed   Int     @default(0)
+  peakNetWorth  Int     @default(0)
+  totalRentCollected Int @default(0)
+  propertiesBought   Int @default(0)
+  hotelsBuilt   Int     @default(0)
+  totalEarnings Int     @default(0)
+  bankruptcies  Int     @default(0)
+  doubleRolls   Int     @default(0)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("statistics")
+}
+
+model Room {
+  id           String         @id @default(uuid())
+  code         String         @unique
+  name         String
+  hostId       String
+  visibility   RoomVisibility @default(PUBLIC)
+  password     String?
+  maxPlayers   Int            @default(4)
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  settings     RoomSettings?
+
+  host   User   @relation(fields: [hostId], references: [id])
+  games  Game[]
+  players RoomPlayer[]
+
+  @@map("rooms")
+}
+
+model RoomSettings {
+  id                   String   @id @default(uuid())
+  roomId               String   @unique
+  startingCash         Int      @default(1500)
+  turnTimer            Int      @default(60)
+  auctionEnabled       Boolean  @default(true)
+  auctionTimerDuration Int      @default(4)
+  mortgagesEnabled     Boolean  @default(true)
+  jailEnabled          Boolean  @default(true)
+  fastModeEnabled      Boolean  @default(false)
+  botsEnabled          Boolean  @default(false)
+  botCount             Int      @default(0)
+  hotelLimit           Int      @default(5)
+  incomeMultiplier     Float    @default(1.0)
+  treasureFrequency    String   @default("normal")
+  mapId                String   @default("egypt")
+  passGoSalary         Int      @default(200)
+  freeParkingPool      Boolean  @default(true)
+  landingGoBonus       Int      @default(300)
+  freeParkingSkipTurn  Boolean  @default(true)
+  jailRentEnabled      Boolean  @default(true)
+
+  room Room @relation(fields: [roomId], references: [id])
+
+  @@map("room_settings")
+}
+
+model RoomPlayer {
+  id        String   @id @default(uuid())
+  roomId    String
+  userId    String
+  isReady   Boolean  @default(false)
+  joinedAt  DateTime @default(now())
+  color     String?
+
+  room Room @relation(fields: [roomId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+  @@map("room_players")
+}
+
+model Game {
+  id        String     @id @default(uuid())
+  roomId    String?
+  status    GameStatus @default(WAITING)
+  mapId     String     @default("egypt")
+  turnOrder Int[]
+  currentTurn Int     @default(0)
+  phase     String     @default("waiting")
+  round     Int        @default(0)
+  createdAt DateTime   @default(now())
+  finishedAt DateTime?
+  winnerId  String?
+
+  room       Room?        @relation(fields: [roomId], references: [id])
+  players    GamePlayer[]
+  properties GameProperty[]
+  trades     Trade[]
+  logs       GameLog[]
+
+  @@map("games")
+}
+
+model GamePlayer {
+  id         String  @id @default(uuid())
+  gameId     String
+  userId     String
+  order      Int
+  money      Int     @default(1500)
+  position   Int     @default(0)
+  inJail     Boolean @default(false)
+  jailTurns  Int     @default(0)
+  bankrupt   Boolean @default(false)
+  isBot      Boolean @default(false)
+  color      String  @default("#4a9eff")
+  isWinner   Boolean @default(false)
+
+  game       Game            @relation(fields: [gameId], references: [id])
+  user       User            @relation(fields: [userId], references: [id])
+  properties GameProperty[]  @relation("PropertyOwner")
+  tradesSent  Trade[]        @relation("TradeSender")
+  tradesReceived Trade[]     @relation("TradeReceiver")
+
+  @@unique([gameId, userId])
+  @@map("game_players")
+}
+
+model GameProperty {
+  id          String       @id @default(uuid())
+  gameId      String
+  spaceId     Int
+  ownerId     String?
+  houses      Int          @default(0)
+  mortgaged   Boolean      @default(false)
+  owner       GamePlayer?  @relation("PropertyOwner", fields: [ownerId], references: [id])
+
+  game Game @relation(fields: [gameId], references: [id])
+
+  @@unique([gameId, spaceId])
+  @@map("game_properties")
+}
+
+model Trade {
+  id            String   @id @default(uuid())
+  gameId        String
+  senderId      String
+  receiverId    String
+  senderOffer   Json
+  receiverOffer Json
+  status        String   @default("pending")
+  createdAt     DateTime @default(now())
+  resolvedAt    DateTime?
+
+  game     Game       @relation(fields: [gameId], references: [id])
+  sender   GamePlayer @relation("TradeSender", fields: [senderId], references: [id])
+  receiver GamePlayer @relation("TradeReceiver", fields: [receiverId], references: [id])
+
+  @@map("trades")
+}
+
+model ActiveGame {
+  id           String   @id @default(uuid())
+  code         String   @unique
+  hostId       String
+  stateJson    String
+  settingsJson String
+  roomJson     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("active_games")
+}
+
+model GameLog {
+  id        String   @id @default(uuid())
+  gameId    String
+  message   String
+  type      String   @default("system")
+  playerId  String?
+  turn      Int
+  createdAt DateTime @default(now())
+
+  game Game @relation(fields: [gameId], references: [id])
+
+  @@map("game_logs")
+}
+
+model UserAchievement {
+  id            String          @id @default(uuid())
+  userId        String
+  achievement   AchievementType
+  unlockedAt    DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, achievement])
+  @@map("user_achievements")
+}
+
+model Friendship {
+  id            String   @id @default(uuid())
+  requesterId   String
+  receiverId    String
+  status        String   @default("pending")
+  createdAt     DateTime @default(now())
+
+  requester User @relation("FriendRequester", fields: [requesterId], references: [id])
+  receiver  User @relation("FriendReceiver", fields: [receiverId], references: [id])
+
+  @@unique([requesterId, receiverId])
+  @@map("friendships")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  roomId    String?
+  senderId  String
+  content   String
+  type      String   @default("text")
+  createdAt DateTime @default(now())
+
+  sender User @relation(fields: [senderId], references: [id])
+
+  @@map("chat_messages")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  data      Json?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notifications")
+}

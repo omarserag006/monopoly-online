@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply box-border; }
+  body {
+    @apply m-0 p-0 bg-surface-950 text-white font-sans antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  #root { @apply min-h-screen; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { @apply bg-transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-surface-700 rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-surface-600; }
+}
+
+@layer components {
+  .glass { @apply bg-surface-900/70 backdrop-blur-xl border border-surface-700/50; }
+  .glass-light { @apply bg-surface-800/50 backdrop-blur-lg border border-surface-700/30; }
+  .card { @apply glass rounded-2xl p-4 transition-all duration-200; }
+  .card-hover { @apply card hover:border-primary-500/30 hover:shadow-lg hover:shadow-primary-500/5; }
+  .btn { @apply px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95; }
+  .btn-primary { @apply btn bg-primary-600 hover:bg-primary-500 text-white shadow-lg shadow-primary-500/20; }
+  .btn-accent { @apply btn bg-accent-600 hover:bg-accent-500 text-white shadow-lg shadow-accent-500/20; }
+  .btn-ghost { @apply btn bg-surface-800 hover:bg-surface-700 text-surface-200; }
+  .btn-danger { @apply btn bg-red-600 hover:bg-red-500 text-white; }
+  .input { @apply w-full px-4 py-3 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/50 transition-all; }
+  .badge { @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium; }
+  .badge-primary { @apply badge bg-primary-500/20 text-primary-300; }
+  .badge-accent { @apply badge bg-accent-500/20 text-accent-300; }
+  .badge-gold { @apply badge bg-yellow-500/20 text-yellow-300; }
+}
+
+@layer utilities {
+  .text-gradient { @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-400 to-accent-400; }
+  .text-gradient-gold { @apply bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-orange-400; }
+  .shadow-glow { box-shadow: 0 0 30px rgba(99, 102, 241, 0.15); }
+  .shadow-glow-lg { box-shadow: 0 0 60px rgba(99, 102, 241, 0.2); }
+  .custom-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.1) transparent; }
+}
